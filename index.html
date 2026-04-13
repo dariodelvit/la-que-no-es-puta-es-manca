@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERMINAL CLASIFICADO - OPERACIÓN SALAMANCA</title>
+    <style>
+        :root { 
+            --m-green: #00ff41; 
+            --m-bg: #010a01; 
+            --m-red: #ff003c; 
+            --m-cyan: #00f2ff;
+            --m-magenta: #ff00ff;
+            --m-yellow: #f4ff00;
+        }
+
+        body { 
+            background: var(--m-bg); 
+            color: var(--m-green); 
+            font-family: 'Courier New', monospace; 
+            margin: 0; 
+            overflow: hidden; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            text-transform: uppercase; 
+            position: relative; 
+        }
+
+        /* FONDO DE INTERFERENCIA DINÁMICO */
+        #noise-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_scandigital_noise_texture.png');
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1;
+            animation: noise-shift 0.2s infinite;
+        }
+
+        @keyframes noise-shift {
+            0% { transform: translate(0,0); }
+            10% { transform: translate(-5%,-5%); }
+            50% { transform: translate(10%, 5%); }
+            100% { transform: translate(0,0); }
+        }
+
+        /* MONITOR CON SACUDIDA (VIBRACIÓN) */
+        #monitor { 
+            width: 95%; max-width: 850px; height: 90vh; 
+            border: 2px solid var(--m-green); 
+            background: rgba(0,15,0,0.95); 
+            padding: 30px; 
+            position: relative; 
+            box-shadow: 0 0 20px rgba(0,255,65,0.2), inset 0 0 40px rgba(0,255,65,0.1); 
+            overflow-y: auto; 
+            box-sizing: border-box; 
+            z-index: 10;
+            animation: monitor-vibrate 5s infinite;
+        }
+
+        @keyframes monitor-vibrate {
+            0%, 100% { transform: translate(0,0); }
+            98% { transform: translate(0,0); }
+            99% { transform: translate(2px, -1px); }
+        }
+
+        /* LÍNEA DE ESCANEO CRT */
+        #scanline {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 4px;
+            background: rgba(0, 255, 65, 0.1);
+            z-index: 11;
+            pointer-events: none;
+            animation: scanline-mov 4s linear infinite;
+        }
+
+        @keyframes scanline-mov {
+            0% { top: -5%; }
+            100% { top: 105%; }
+        }
+
+        /* ESTILOS DE TEXTO COLORIDOS */
+        .typewriter { line-height: 1.6; font-size: 0.9rem; margin-bottom: 20px; white-space: pre-wrap; border-left: 3px solid var(--m-cyan); padding-left: 15px; color: #e0ffe0; text-shadow: 1px 1px 1px rgba(0,255,255,0.2); }
+        .sys-msg { color: var(--m-cyan); font-weight: bold; text-shadow: 0 0 8px var(--m-cyan); }
+        .warn-msg { color: var(--m-yellow); font-weight: bold; }
+        .err-msg { color: var(--m-red); font-weight: bold; animation: glitch-text 0.3s infinite; }
+        
+        @keyframes glitch-text {
+            0% { transform: translate(0); text-shadow: 2px 0 var(--m-magenta); }
+            20% { transform: translate(-1px, 1px); text-shadow: -2px 0 var(--m-cyan); }
+            100% { transform: translate(0); }
+        }
+
+        /* INTERFAZ */
+        .file-item { padding: 12px; border-bottom: 1px solid #004400; cursor: pointer; display: flex; justify-content: space-between; font-size: 0.8rem; transition: 0.2s; }
+        .file-item:hover { background: var(--m-green); color: black; font-weight: bold; box-shadow: 0 0 15px var(--m-green); }
+        .locked { color: #1a331a; cursor: not-allowed; border-bottom: 1px solid #102010; }
+        
+        button { background: transparent; color: var(--m-cyan); border: 1px solid var(--m-cyan); padding: 12px; width: 100%; cursor: pointer; font-family: inherit; margin-top: 15px; font-size: 0.9rem; transition: 0.3s; }
+        button:hover { background: var(--m-cyan); color: black; box-shadow: 0 0 20px var(--m-cyan); transform: scale(1.02); }
+        
+        input { background: rgba(0,30,0,0.5); border: 1px solid var(--m-green); color: white; width: 100%; padding: 12px; box-sizing: border-box; font-family: inherit; outline: none; margin-top: 10px; text-align: center; font-size: 1.1rem; }
+
+        /* EFECTO DE COLAPSO FINAL */
+        .destruct-mode { animation: chaos 0.1s infinite !important; }
+        @keyframes chaos {
+            0% { background: #ff003c; filter: invert(0); transform: translate(2px, 2px); }
+            50% { background: #00f2ff; filter: invert(1); transform: translate(-2px, -2px); }
+            100% { background: #ffffff; transform: translate(0); }
+        }
+
+        .screen { display: none; }
+        .active { display: block; }
+        .diff-img { width: 100%; border: 2px solid var(--m-magenta); margin-top: 10px; filter: contrast(1.2) brightness(0.8); }
+
+        /* GLITCH EN TÍTULOS */
+        .glitch-title { font-size: 1.5rem; color: white; text-align: center; position: relative; }
+        .glitch-title::before, .glitch-title::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .glitch-title::before { left: 2px; text-shadow: -2px 0 var(--m-magenta); clip: rect(44px, 450px, 56px, 0); animation: glitch-anim 5s infinite linear alternate-reverse; }
+        .glitch-title::after { left: -2px; text-shadow: -2px 0 var(--m-cyan); clip: rect(10px, 450px, 30px, 0); animation: glitch-anim 3s infinite linear alternate-reverse; }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 20px, 0); }
+            20% { clip: rect(40px, 9999px, 50px, 0); }
+            40% { clip: rect(10px, 9999px, 70px, 0); }
+            100% { clip: rect(80px, 9999px, 90px, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="noise-bg"></div>
+<div id="scanline"></div>
+<div id="destruction-overlay"></div>
+
+<div id="monitor">
+    <div id="screen-boot" class="screen active">
+        <div id="boot-text" class="typewriter"></div>
+        <button id="start-btn" style="display:none;" onclick="showMenu()">RECOMPONER MEMORIA DISPOSITIVO 07</button>
+    </div>
+
+    <div id="screen-menu" class="screen">
+        <h3 class="sys-msg" style="border-bottom: 2px solid var(--m-cyan); padding-bottom: 10px;">> SESIÓN INTERRUMPIDA - LOGS DE CAMPO:</h3>
+        <div id="logs-container"></div>
+    </div>
+
+    <div id="screen-content" class="screen">
+        <h2 id="log-title" class="glitch-title" data-text=""></h2>
+        <div id="log-body" class="typewriter"></div>
+        
+        <div id="game-zone" style="display:none; margin-bottom: 25px;">
+            <p class="warn-msg">> DETECTADAS 5 INTERFERENCIAS DIGITALES (DIFERENCIAS):</p>
+            <img src="REEMPLAZAR_POR_TU_FOTO_EDITADA.jpg" class="diff-img">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px;">
+                <input type="text" class="diff-in" placeholder="ANOMALÍA 1">
+                <input type="text" class="diff-in" placeholder="ANOMALÍA 2">
+                <input type="text" class="diff-in" placeholder="ANOMALÍA 3">
+                <input type="text" class="diff-in" placeholder="ANOMALÍA 4">
+                <input type="text" class="diff-in" placeholder="ANOMALÍA 5">
+            </div>
+            <button onclick="checkDiffs()">LIMPIAR IMAGEN (FILTRO ANTIVIRUS)</button>
+        </div>
+
+        <div id="input-zone">
+            <input type="text" id="pass-field" placeholder="INTRODUCIR CLAVE DE CAMPO" autocomplete="off">
+            <button id="btn-check" onclick="checkCode()">DESCIFRAR SIGUIENTE SECTOR</button>
+            <button id="btn-meet" style="display:none; color: var(--m-magenta); border-color: var(--m-magenta); font-weight:bold;" onclick="triggerFinal()">📡 ESTABLECER ENLACE EXTRACCIÓN (CENTRAL)</button>
+            <button onclick="showMenu()" style="border:none; font-size: 0.7rem; color:#444; margin-top: 10px;">VOLVER AL ÍNDICE</button>
+        </div>
+    </div>
+
+    <div id="screen-finish" class="screen">
+        <div class="err-msg" style="text-align:center; font-size: 1.5rem;">🛑 FALLO CRÍTICO DE CONEXIÓN 🛑</div>
+        <div class="err-msg" style="text-align:center; font-size: 1.2rem;">🚫 LA CENTRAL HA SIDO ELIMINADA 🚫</div>
+        <br>
+        <div id="final-text" class="typewriter" style="border-color: white; color: white;"></div>
+        <div id="countdown" style="text-align:center; font-size: 2rem; color:var(--m-cyan); font-weight:bold; margin-top: 30px;"></div>
+    </div>
+</div>
+
+<script>
+    // --- SONIDOS ONLINE ---
+    const sfxType = new Audio('https://www.soundjay.com/communication/typewriter-key-1.mp3');
+    const sfxError = new Audio('https://www.soundjay.com/buttons/beep-11.mp3');
+    const sfxSuccess = new Audio('https://www.soundjay.com/communication/digital-beeps-07.mp3');
+
+    let stage = 1;
+    const codes = ["MELIBEA", "PIEDRA", "10", "MELE", "SOLVED", "07", "VILLENA", "DESTINO", "4"];
+    const diffAnswers = ["POZO", "NUBE", "FLOR", "PIEDRA", "RAMA"]; 
+
+    const logData = {
+        1: { title: "LOG-01: BIBLIOTECA (REGA)", text: "<span class='sys-msg'>[SISTEMA]:</span> RECUPERANDO ÚLTIMA SESIÓN ACTIVA DEL DISPOSITIVO 07...\n[ESTADO]: DATOS SIN ENCRIPTAR. SESIÓN INTERRUMPIDA BRUSCAMENTE.\n\n[NOTA DE CAMPO 07]: > Llevo tres horas en la Biblioteca Histórica. He encontrado una discrepancia en los registros antiguos. Parece que el sistema de etiquetado de la ciudad empezó mucho antes de lo que pensábamos.\nHe dejado el escáner analizando una edición de 'La Celestina'. Hay una anomalía en la Página 25, línea 8. La sexta palabra tiene una firma de calor que no corresponde al papel. Necesito verificar si esa palabra es el origen de la anomalía estadística. Si esto es lo que creo, el refrán no es un dicho, es un protocolo.\n\n<span class='err-msg'>[ERROR]: CONEXIÓN PERDIDA. SEÑAL GPS ÚLTIMA VEZ VISTA EN: BIBLIOTECA GENERAL.</span>" },
+        2: { title: "LOG-02: ANACRONISMO (ANAYA)", text: "[ESTADO]: CARGANDO ARCHIVOS MULTIMEDIA DAÑADOS...\n<span class='sys-msg'>[SISTEMA]:</span> DETECTADA GEOLOCALIZACIÓN: PLAZA DE ANAYA / SECTOR NORTE.\n\n[NOTA DE TRABAJO 07]:\n'El rastro de la anomalía me ha traído hasta aquí. He detectado un 'glitch' en la arquitectura. Hay un elemento en la piedra que rompe la línea temporal. Algo que, físicamente, es imposible que estuviera allí en el siglo XVI.\nHe visto al Objetivo detenerse frente a ese punto exacto. Parecía reconocer la señal. Si ella es capaz de identificar un objeto que no pertenece a su tiempo, mi tesis sobre su ADN modificado es correcta. Tengo que confirmar que el objeto sigue ahí. Es una figura fuera de lugar, un intruso espacial entre los grabados tradicionales.\nAgentes en escucha: Necesito confirmación visual del anacronismo. Si lo localizáis, estableced enlace de video con Central. No avancéis hasta que el Jefe valide que la edición de la realidad es permanente.'" },
+        3: { title: "LOG-03: CUADRILÁTERO (MAYOR)", text: "<span class='sys-msg'>[SISTEMA]:</span> ACCEDIENDO A REGISTROS DE VIGILANCIA PASIVA.\n[ESTADO]: DATOS DE RECUENTO ESTADÍSTICO DETECTADOS.\n\n[NOTA DE TRABAJO 07]:\n'Me he situado en el eje central del cuadrilátero. El ruido de fondo es insoportable, pero el patrón es claro. El 99,9% de los sujetos que cruzan este espacio encajan en las Categorías A o B del protocolo regional. Es una simulación matemática perfecta.\nSin embargo, el Objetivo apareció justo en el centro. Se quedó quieta, desafiando el flujo. He usado los elementos perimetrales de descanso como puntos de referencia para triangular su posición.\nAgentes, si estáis en el punto exacto, haced el recuento. ¿Cuántos de esos elementos de apoyo rodean el núcleo central? Ese número es la constante que necesito para calibrar el sensor y filtrar al resto de la población. No falléis en el conteo, o el sistema nos devolverá datos basura.'" },
+        4: { title: "LOG-04: ESCANEO BIOLÓGICO (TORRES)", text: "<span class='sys-msg'>[SISTEMA]:</span> RECUPERANDO ARCHIVO DE AUDIO DAÑADO...\n<span class='warn-msg'>[ESTADO]: ENCRIPTACIÓN DE GRADO MILITAR DETECTADA.</span>\n\n[NOTA DE TRABAJO 07]:\n'Me siguen. He tenido que ganar altura para perderlos. Desde esta posición he realizado el último escaneo biológico del objetivo. Los resultados son... desconcertantes. No coinciden con ninguno de los archivos históricos de esta ciudad. Es un error sistémico.\nHe dejado el informe de resultados bloqueado tras un protocolo de seguridad física. Necesito comprobar vuestra capacidad de ocultación antes de daros acceso a los datos médicos.\n[NOTA DE TRABAJO 07]:\n'He logrado procesar los datos de movimiento del Objetivo desde las alturas. Es imposible. El sistema dice que en Salamanca el 100% de los sujetos de su perfil sufren una disfunción motriz grave en las extremidades superiores (Categoría A). Pero ella... ella se mueve con una simetría perfecta. No hay rastro de esa tara física que todos dan por sentada. Es la primera vez que veo un cuerpo completo en este sector. La Categoría A ha sido violada.'\nAgentes: situaos bajo la sombra de las torres. Debéis formar un bloque térmico único para saturar los sensores de seguimiento. Si lográis que el satélite os identifique como un solo individuo (formación Melé), abriré el canal de comunicación. Llamad a Central para validación.'" },
+        5: { title: "LOG-05: JARDÍN CONDUCTAL (HUERTO)", text: "<span class='sys-msg'>[SISTEMA]:</span> ACCEDIENDO A CÁMARA REMOTA 07.\n<span class='err-msg'>[ERROR]: ARCHIVO MULTIMEDIA CORRUPTO. DETECTADAS 5 INTERFERENCIAS DIGITALES.</span>\n\n[NOTA DE TRABAJO 07]:\n'El objetivo se ha detenido en el jardín. He tomado una captura para analizar su rastro ético, pero los Limpiadores han inyectado un virus en el buffer de imagen. Han alterado la realidad visual para ocultar lo que el objetivo estaba haciendo.\n[NOTA DE TRABAJO 07]:\n'La he seguido hasta el jardín. He analizado sus interacciones. El protocolo de la ciudad dicta que un sujeto con su 'integridad física' solo puede sobrevivir aquí bajo un régimen de transacción carnal constante (Categoría B). Pero su rastro ético está limpio. No hay intercambios. No hay precio. No hay 'dueño'. La Categoría B no existe en ella. Es libre, y eso es lo más peligroso que existe.'\nAgentes: id al punto exacto de la captura. Comparad la imagen de esta terminal con lo que tenéis frente a vuestros ojos. Identificad las 5 diferencias introducidas por el enemigo. Solo si restauráis la visión original, podréis acceder al informe de conducta.'" },
+        6: { title: "LOG-06: PUNTO DE CONTACTO (BAR)", text: "<span class='sys-msg'>[SISTEMA]:</span> DETECTADA PROXIMIDAD A PUNTO DE CONTACTO.\n<span class='warn-msg'>[AVISO]: EL SIGUIENTE ARCHIVO ES UNA INSTRUCCIÓN DE INTERCAMBIO.</span>\n\n[NOTA DE TRABAJO 07]:\n'Si estáis leyendo esto, es que mi señal ya se ha extinguido en este sector. No podéis confiar en nadie, excepto en el contacto que tengo en la barra. Él tiene lo que necesitáis, pero no os lo dará si no usáis el santo y seña correcto.\nAgentes: entrad en el establecimiento, acercaos al punto de servicio y pronunciad la frase: 'EL ARCHIVO BUSCA EL RASTRO'.\nSi el contacto asiente, os entregará el soporte físico con el código de encriptación. No llaméis la atención. Una vez tengáis el código en la servilleta, introducidlo para desbloquear el sector de la Cueva.'\n[NOTA DE TRABAJO 07]:\n'He vigilado su paso por el bar. En un entorno tan saturado, el sistema debería haber forzado un contacto de servicio con al menos 10 individuos. Es lo que el refrán exige para mantener el equilibrio. Pero nadie se le ha acercado. Nadie la ha mirado como a una mercancía. Es un fantasma para el algoritmo social de la ciudad. Si ella no es lo que el refrán dice... entonces el refrán es una mentira de control.'" },
+        7: { title: "LOG-07: SOMBRA ESTADÍSTICA (CUEVA)", text: "<span class='sys-msg'>[SISTEMA]:</span> ENTRANDO EN ZONA DE SOMBRA ESTADÍSTICA.\n[AVISO]: EL SENSOR DE MOVIMIENTO REQUIERE CALIBRACIÓN DE GRUPO.\n\n[NOTA DE TRABAJO 07]:\n'Aquí es donde empezó todo. La leyenda dice que el Diablo robaba la sombra a quien no era lo suficientemente rápido. El sistema de control de Salamanca usa esta ubicación para medir la agilidad de los sujetos.\nHe bloqueado el acceso al expediente del Marqués bajo un protocolo de 'Salto Sincronizado'. El satélite solo liberará la clave si detecta que tres agentes son capaces de romper la gravedad al mismo tiempo, usando la fibra de las pañoletas como vínculo de unión.\nAgentes: unid vuestras pañoletas. Tres de vosotros debéis saltar a la comba simultáneamente. Necesito ver esa ruptura del orden físico en directo. Estableced enlace de video.'" },
+        8: { title: "LOG-08: RUMBO AL NUEVO MUNDO (COLÓN)", text: "<span class='sys-msg'>[SISTEMA]:</span> RECUPERANDO DATOS DE POSICIONAMIENTO GLOBAL.\n[ADVERTENCIA]: LAS COORDENADAS ESTÁN ENCRIPTADAS BAJO UN ACERTIJO DE RUMBO.\n\n[NOTA DE TRABAJO 07]:\n'El sistema cree que el mundo es plano y que sus leyes son infranqueables. He buscado refugio a los pies del hombre que demostró que el error es el principio de la verdad. Aquel que apuntó hacia el Oeste buscando el Este y encontró un secreto que no aparecía en los mapas.\nBuscad la efigie del navegante que sostiene el huevo de la certidumbre. Situaos a sus pies, mirando exactamente en la dirección de su índice de piedra. El horizonte que él marca es vuestra guía de extracción.\nProtocolo de deriva:\nIniciad avance de 20 unidades de paso hacia el objetivo de su dedo.\nRealizad una corrección de rumbo de 90 grados a estribor.\nAvanzad 5 unidades de paso finales.\nElevad la óptica. El sistema ha colocado un aviso de gran formato frente a vosotros.\nLa palabra de mayor peso visual en ese panel, la que describe el final de toda travesía, es vuestro salvoconducto.'" },
+        9: { title: "LOG-09: EXTRACCIÓN (P. ROMANO)", text: "<span class='sys-msg'>[SISTEMA]:</span> SEÑAL DE EXTRACCIÓN DETECTADA.\n\n[NOTA DE CAMPO 07]: > He llegado al límite de la ciudad. Los Limpiadores están a menos de 100 metros. Me he ocultado bajo la sombra de la bestia de piedra, el guardián que ha visto pasar los siglos sin inmutarse. El refrán está a punto de romperse, pero el código final está grabado en la anatomía de este animal antiguo.\nAgentes: id al Puente. Buscad al animal de piedra que guarda la entrada. Contad sus puntos de apoyo, sus extremidades. Ese número, multiplicado por mi propia identificación, es la frecuencia de extracción. Nos vemos en el otro lado.\n\n[NOTA DE TRABAJO 07]:\n'Estoy bajo el guardián de piedra del puente. He contado sus apoyos y he cerrado el círculo. Lo tengo todo: pruebas de que no tiene disfunción motriz y pruebas de que su moralidad no está en venta. La Excepción es real. Salamanca es una mentira. Agentes, llamad a Central por el canal de emergencia ahora mismo. Comunicad el hallazgo. El mundo tiene que sab...'" }
+    };
+
+    function triggerGlitchEffect(duration = 200) {
+        document.getElementById('monitor').style.filter = 'hue-rotate(90deg) contrast(2)';
+        setTimeout(() => { document.getElementById('monitor').style.filter = 'none'; }, duration);
+    }
+
+    async function typeEffect(text, elId, speed = 20) {
+        const el = document.getElementById(elId);
+        el.innerHTML = "";
+        triggerGlitchEffect(150);
+        
+        // Simular sonido tecleo
+        sfxType.currentTime = 0;
+        sfxType.play().catch(()=>{});
+
+        // Para procesar los spans correctamente
+        let tempDiv = document.createElement('div');
+        tempDiv.innerHTML = text;
+        let nodes = Array.from(tempDiv.childNodes);
+        
+        for (let node of nodes) {
+            if (node.nodeType === 3) { // Texto
+                for (let char of node.textContent) {
+                    el.innerHTML += char;
+                    await new Promise(r => setTimeout(r, speed));
+                }
+            } else { // HTML
+                let span = node.cloneNode(false);
+                el.appendChild(span);
+                for (let char of node.textContent) {
+                    span.innerHTML += char;
+                    await new Promise(r => setTimeout(r, speed));
+                }
+            }
+        }
+        sfxType.pause();
+    }
+
+    function showMenu() {
+        sfxSuccess.play().catch(()=>{});
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-menu').classList.add('active');
+        renderLogs();
+    }
+
+    function renderLogs() {
+        const container = document.getElementById('logs-container');
+        container.innerHTML = "";
+        for(let i=1; i<=9; i++) {
+            const div = document.createElement('div');
+            const isLocked = i > stage;
+            div.className = `file-item ${isLocked ? 'locked' : ''}`;
+            div.innerHTML = `<span>[LOG-0${i}] ${isLocked ? 'ENCRIPTADO' : 'RECUPERADO'}</span><span>${isLocked ? '🔒' : '🔓'}</span>`;
+            if(!isLocked) div.onclick = () => openLog(i);
+            container.appendChild(div);
+        }
+    }
+
+    async function openLog(n) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-content').classList.add('active');
+        
+        const titleEl = document.getElementById('log-title');
+        titleEl.innerText = logData[n].title;
+        titleEl.setAttribute('data-text', logData[n].title);
+
+        document.getElementById('input-zone').style.display = "none";
+        document.getElementById('game-zone').style.display = (n === 5) ? "block" : "none";
+        document.getElementById('btn-meet').style.display = (n === 9) ? "block" : "none";
+        document.getElementById('btn-check').style.display = (n === 9) ? "none" : "block";
+        document.getElementById('pass-field').style.display = (n === 5 || n === 9) ? "none" : "block";
+
+        await typeEffect(logData[n].text, "log-body");
+        if (n !== 5) document.getElementById('input-zone').style.display = "block";
+    }
+
+    function checkCode() {
+        const val = document.getElementById('pass-field').value.toUpperCase().trim();
+        document.getElementById('pass-field').value = "";
+        if(val === codes[stage-1]) {
+            stage++;
+            sfxSuccess.play().catch(()=>{});
+            showMenu();
+        } else {
+            sfxError.play().catch(()=>{});
+            triggerGlitchEffect(400);
+            alert("🛑 ERROR: AUTENTICACIÓN FALLIDA.");
+        }
+    }
+
+    function checkDiffs() {
+        const inputs = document.querySelectorAll('.diff-in');
+        let correct = 0;
+        inputs.forEach(input => {
+            if(diffAnswers.includes(input.value.toUpperCase().trim())) correct++;
+        });
+        if(correct === 5) {
+            stage = 6;
+            sfxSuccess.play().catch(()=>{});
+            showMenu();
+        } else {
+            sfxError.play().catch(()=>{});
+            triggerGlitchEffect(500);
+            alert("🛑 INTERFERENCIAS DETECTADAS. FALTAN " + (5-correct) + " PUNTOS.");
+        }
+    }
+
+    async function triggerFinal() {
+        alert("🛰️ ESTABLECIENDO ENLACE CON CENTRAL...");
+        setTimeout(() => {
+            document.body.classList.add('destruct-mode');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-finish').classList.add('active');
+            
+            const finalMsg = "Central ha caído. Los archivos han sido borrados. Nadie ha sobrevivido para escuchar vuestra verdad.\n\nEL REFRÁN PERDURARÁ.\nEN SALAMANCA: O PUTAS, O MANCAS.\n\n[SISTEMA]: DESCONEXIÓN TOTAL.";
+            typeEffect(finalMsg, "final-text", 40).then(() => {
+                let count = 5;
+                const interval = setInterval(() => {
+                    document.getElementById('countdown').innerText = "[BORRADO EN... " + count + "]";
+                    count--;
+                    if(count < 0) {
+                        clearInterval(interval);
+                        document.body.innerHTML = "";
+                        document.body.style.background = "black";
+                    }
+                }, 1000);
+            });
+        }, 2000);
+    }
+
+    window.onload = () => {
+        typeEffect("> INICIANDO RECUPERACIÓN...\n> DISPOSITIVO 07: ELIMINADO\n> SISTEMA: CRÍTICO", "boot-text").then(() => {
+            document.getElementById('start-btn').style.display = "block";
+        });
+    }
+</script>
+</body>
+</html>
